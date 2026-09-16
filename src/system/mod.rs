@@ -134,3 +134,73 @@ mod tests {
         assert_eq!("nixos", mock.get_hostname().await.unwrap());
     }
 }
+
+#[cfg(test)]
+mod real_system {
+    use tokio::process::Command;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn get_command_out_returns_trimmed_stdout() {
+        let system = System::default();
+        let mut cmd = Command::new("printf");
+        cmd.arg("hello\n");
+
+        let out = system.get_command_out(&mut cmd).await;
+
+        assert_eq!("hello", out.expect("getting command output"));
+    }
+
+    #[tokio::test]
+    async fn get_command_out_accepts_no_input() {
+        let system = System::default();
+        let mut cmd = Command::new("true");
+
+        let out = system.get_command_out(&mut cmd).await;
+
+        assert_eq!("", out.expect("getting command output"));
+    }
+
+    #[tokio::test]
+    async fn get_command_out_errors_on_missing_command() {
+        let system = System::default();
+        let mut cmd = Command::new("definitely-no-such-command");
+
+        let out = system.get_command_out(&mut cmd).await;
+
+        assert!(matches!(out, Err(SystemError::CommandError(..))));
+    }
+
+    #[tokio::test]
+    async fn get_command_out_errors_on_non_utf8_output() {
+        let system = System::default();
+        let mut cmd = Command::new("printf");
+        cmd.arg("\\xff");
+
+        let out = system.get_command_out(&mut cmd).await;
+
+        assert!(matches!(out, Err(SystemError::StringConversionError(..))));
+    }
+
+    #[tokio::test]
+    async fn which_finds_programs_in_path() {
+        let system = System::default();
+
+        let out = system.which("sh").await.expect("running which");
+
+        assert!(out.is_some());
+    }
+
+    #[tokio::test]
+    async fn which_returns_none_for_unknown_programs() {
+        let system = System::default();
+
+        let out = system
+            .which("definitely-no-such-command")
+            .await
+            .expect("running which");
+
+        assert!(out.is_none());
+    }
+}

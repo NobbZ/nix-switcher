@@ -19,6 +19,8 @@ use crate::provider::github::{
 )]
 pub(crate) struct LatestCommit;
 
+type ResponseData = <LatestCommit as GraphQLQuery>::ResponseData;
+
 #[instrument(skip(client))]
 pub(super) async fn get_commit_sha<S1, S2, S3>(
     client: &Client,
@@ -41,6 +43,10 @@ where
         .await?
         .data;
 
+    parse_commit_sha(data)
+}
+
+fn parse_commit_sha(data: Option<ResponseData>) -> Result<String> {
     let ref_ = data
         .ok_or_else(|| eyre!("missing in response: data"))?
         .repository
@@ -59,5 +65,65 @@ where
         Ok(oid)
     } else {
         Err(eyre!("Not a commit: {:?} for id {}", target, id))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn response_with_commit() -> ResponseData {
+        serde_json::from_str(
+            r#"{
+                "repository": {
+                    "ref": {
+                        "id": "ref-1",
+                        "target": { "__typename": "Commit", "oid": "0123456789abcdef" }
+                    }
+                }
+            }"#,
+        )
+        .expect("deserializing response")
+    }
+
+    #[test]
+    fn parse_succeeds_for_a_commit() {
+        let sha = parse_commit_sha(Some(response_with_commit())).expect("parsing commit");
+
+        assert_eq!("0123456789abcdef", sha);
+    }
+
+    #[test]
+    fn parse_errors_without_data() {
+        let err = parse_commit_sha(None).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("missing in response: data"));
+    }
+
+    #[test]
+    fn parse_errors_without_repository() {
+        let data = serde_json::from_str(r#"{"repository": null}"#).expect("deserializing response");
+        let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("missing in response: repository"));
+    }
+
+    #[test]
+    fn parse_errors_without_ref() {
+        let data = serde_json::from_str(r#"{"repository": {"ref": null}}"#)
+            .expect("deserializing response");
+        let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("missing in response: ref"));
+    }
+
+    #[test]
+    fn parse_errors_without_target() {
+        let data =
+            serde_json::from_str(r#"{"repository": {"ref": {"id": "ref-1", "target": null}}}"#)
+                .expect("deserializing response");
+        let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("missing in response: target"));
     }
 }

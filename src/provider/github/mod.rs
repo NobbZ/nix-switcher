@@ -55,8 +55,35 @@ async fn get_gh_creds() -> Result<String> {
         .wrap_err("running the command")?
         .stdout;
 
-    Ok(str::from_utf8(&out)
+    format_gh_token(&out)
+}
+
+fn format_gh_token(out: &[u8]) -> Result<String> {
+    Ok(str::from_utf8(out)
         .wrap_err("converting the output to UTF-8")?
         .trim()
         .to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn token_is_trimmed() {
+        assert_eq!(
+            "ghp_0123456789",
+            format_gh_token(b"ghp_0123456789\n").expect("formatting token")
+        );
+    }
+
+    #[test]
+    fn empty_token_is_empty() {
+        assert_eq!("", format_gh_token(b"\n ").expect("formatting token"));
+    }
+
+    #[test]
+    fn non_utf8_output_is_an_error() {
+        assert!(format_gh_token(b"\xff\xfe").is_err());
+    }
 }

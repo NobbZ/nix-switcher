@@ -34,3 +34,6 @@ thiserror = "2.0.17"
 [dependencies.tokio]
 version = "1"
 features = ["full"]
+
+[dev-dependencies]
+tempfile = "3.27.0"

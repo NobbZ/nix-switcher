@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use eyre::Result;
 use figment::{
     providers::{Env, Format, Json, Serialized, Toml, Yaml}, Figment
@@ -30,6 +32,10 @@ impl Config {
         let mut folders = vec![xdg.app_config()?];
         folders.append(xdg.app_sys_config()?.as_mut());
 
+        Ok(Config::figment_with_folders(folders))
+    }
+
+    fn figment_with_folders(folders: Vec<PathBuf>) -> Figment {
         let mut figment = Figment::from(Serialized::defaults(Config::default()));
 
         for folder in folders {
@@ -41,7 +47,7 @@ impl Config {
                 .merge(Json::file(folder.join("config.json")));
         }
 
-        Ok(figment.merge(Env::prefixed("SWITCHER_")))
+        figment.merge(Env::prefixed("SWITCHER_"))
     }
 }
 
@@ -62,5 +68,95 @@ impl Default for ActivatorConfig {
             nixos: None,
             home_manager: true,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    type TempDir = tempfile::TempDir;
+
+    fn tempdir_with_config(files: &[(&str, &str)]) -> TempDir {
+        let dir = tempfile::Builder::new()
+            .prefix("switcher-config-test-")
+            .tempdir()
+            .expect("creating tempdir");
+        for (filename, content) in files {
+            fs::write(dir.path().join(filename), content).expect("writing config file");
+        }
+        dir
+    }
+
+    #[test]
+    fn defaults_apply_without_any_config() {
+        let config: Config = Config::figment_with_folders(vec![])
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!(Config::default(), config);
+        assert_eq!("", config.repo.owner);
+        assert_eq!("nixos-config", config.repo.repo);
+        assert_eq!(None, config.repo.branch);
+        assert_eq!(None, config.activators.nixos);
+        assert!(config.activators.home_manager);
+    }
+
+    #[test]
+    fn toml_config_is_loaded_and_merged_with_defaults() {
+        let dir = tempdir_with_config(&[(
+            "config.toml",
+            "repo.owner = \"example\"\nrepo.repo = \"dotfiles\"\nactivators.nixos = true\n",
+        )]);
+        let config: Config = Config::figment_with_folders(vec![dir.path().to_path_buf()])
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!("example", config.repo.owner);
+        assert_eq!("dotfiles", config.repo.repo);
+        assert_eq!(Some(true), config.activators.nixos);
+        assert!(config.activators.home_manager);
+    }
+
+    #[test]
+    fn yaml_config_is_loaded() {
+        let dir = tempdir_with_config(&[(
+            "config.yaml",
+            "repo:\n  owner: example\n  repo: dotfiles\nactivators:\n  nixos: false\n",
+        )]);
+        let config: Config = Config::figment_with_folders(vec![dir.path().to_path_buf()])
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!("example", config.repo.owner);
+        assert_eq!("dotfiles", config.repo.repo);
+        assert_eq!(Some(false), config.activators.nixos);
+    }
+
+    #[test]
+    fn yml_config_is_loaded() {
+        let dir = tempdir_with_config(&[("config.yml", "repo:\n  owner: example\n")]);
+        let config: Config = Config::figment_with_folders(vec![dir.path().to_path_buf()])
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!("example", config.repo.owner);
+        assert_eq!("nixos-config", config.repo.repo);
+    }
+
+    #[test]
+    fn json_config_is_loaded() {
+        let dir = tempdir_with_config(&[(
+            "config.json",
+            "{\"repo\": {\"owner\": \"example\", \"repo\": \"dotfiles\"}}\n",
+        )]);
+        let config: Config = Config::figment_with_folders(vec![dir.path().to_path_buf()])
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!("example", config.repo.owner);
+        assert_eq!("dotfiles", config.repo.repo);
     }
 }
