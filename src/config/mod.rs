@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 pub struct Config {
     pub repo: RepoConfig,
     pub activators: ActivatorConfig,
+    pub runner: RunnerConfig,
 }
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
@@ -24,6 +25,17 @@ pub struct RepoConfig {
 pub struct ActivatorConfig {
     pub nixos: Option<bool>,
     pub home_manager: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Default, Deserialize, Serialize)]
+pub enum RunnerConfig {
+    #[serde(alias = "nix")]
+    Nix,
+    #[default]
+    #[serde(alias = "nom")]
+    Nom,
+    #[serde(alias = "rom")]
+    Rom,
 }
 
 impl Config {
@@ -102,6 +114,7 @@ mod tests {
         assert_eq!(None, config.repo.branch);
         assert_eq!(None, config.activators.nixos);
         assert!(config.activators.home_manager);
+        assert_eq!(RunnerConfig::Nom, config.runner);
     }
 
     #[test]
@@ -144,6 +157,16 @@ mod tests {
 
         assert_eq!("example", config.repo.owner);
         assert_eq!("nixos-config", config.repo.repo);
+    }
+
+    #[test]
+    fn runner_config_is_loaded() {
+        let dir = tempdir_with_config(&[("config.toml", "runner = \"rom\"\n")]);
+        let config: Config = Config::figment_with_folders(vec![dir.path().to_path_buf()])
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!(RunnerConfig::Rom, config.runner);
     }
 
     #[test]
