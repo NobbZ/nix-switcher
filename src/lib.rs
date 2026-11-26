@@ -9,6 +9,7 @@ use crate::system::System;
 pub mod config;
 pub mod interface;
 pub mod provider;
+pub mod runner;
 pub mod system;
 
 /// Retrieves the SHA1 of the latest commit on the configured branch.

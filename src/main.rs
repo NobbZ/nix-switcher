@@ -5,11 +5,11 @@ use std::{io, path::Path};
 
 use clap::{CommandFactory, Parser};
 use clap_complete::generate;
-use eyre::{ensure, ContextCompat, Result, WrapErr};
+use eyre::{ensure, Result, WrapErr};
 use futures::future;
 use microxdg::XdgApp;
 use switcher::{
-    config::Config, interface::{Completions, SubCommand, SwParser}, system::System
+    config::Config, interface::{Completions, SubCommand, SwParser}, runner, system::System
 };
 use tokio::{self, process::Command};
 use tracing::{Instrument, Level};
@@ -38,37 +38,28 @@ async fn main() -> Result<()> {
     let xdg_app = XdgApp::new("switcher")?;
 
     let conf: Config = Config::figment(&xdg_app)?.extract()?;
-    let rc = conf.repo;
+    let rc = &conf.repo;
 
     let sha1_promise =
-        switcher::provider::github::get_latest_commit(&rc.owner, &rc.repo, rc.branch);
+        switcher::provider::github::get_latest_commit(&rc.owner, &rc.repo, rc.branch.as_deref());
     let host_promise = system.get_hostname();
     let user_promise = system.get_username();
     let temp_promise = system.get_tempfldr();
-    let nom_promise = system.find_nom();
     let gh_promise = system.find_gh();
 
-    let deps_promise = future::join(nom_promise, gh_promise)
-        .instrument(tracing::trace_span!("checking dependencies"));
     let info_promise = future::join4(sha1_promise, host_promise, user_promise, temp_promise)
         .instrument(tracing::trace_span!("gathering info"));
 
-    let ((nom_res, gh_res), (sha1_res, host_res, user_res, temp_res)) =
-        future::join(deps_promise, info_promise)
-            .instrument(tracing::trace_span!("awaiting data collection"))
-            .await;
+    let (gh_res, (sha1_res, host_res, user_res, temp_res)) = future::join(gh_promise, info_promise)
+        .instrument(tracing::trace_span!("awaiting data collection"))
+        .await;
 
-    let (sha1, host, user, temp, nom, gh) = (
-        sha1_res?, host_res?, user_res?, temp_res?, nom_res?, gh_res?,
-    );
+    let (sha1, host, user, temp, gh) = (sha1_res?, host_res?, user_res?, temp_res?, gh_res?);
 
-    tracing::info!(%sha1, %host, %user, %temp, ?nom, ?gh, "Gathered info");
+    tracing::info!(%sha1, %host, %user, %temp, ?gh, "Gathered info");
 
-    match (gh.is_none(), nom.is_none()) {
-        (true, true) => panic!("GH-CLI and Nix Output Monitor were not found"),
-        (true, _) => panic!("GH-CLI was not found"),
-        (_, true) => panic!("Nix Output Monitor was not found"),
-        _ => (),
+    if gh.is_none() {
+        panic!("GH-CLI not found");
     }
 
     tracing::info!("Building strings");
@@ -80,33 +71,22 @@ async fn main() -> Result<()> {
     let home_manager = format!("{flake_url}#{user}@{host}");
     let out_link = Path::new(&temp).join("result");
 
+    let mut build_command = runner::from_config(
+        &system,
+        &conf,
+        nixos_config.as_deref(),
+        &home_config,
+        &out_link,
+    )
+    .await?
+    .command();
+
     tracing::info!(%flake_url, ?nixos_config, %nixos_rebuild, %home_config, %home_manager, ?out_link, "Built strings");
     tracing::info!("Starting to build");
 
-    let nom_args = {
-        let mut res = vec![
-            "build",
-            "--keep-going",
-            "-L",
-            "--out-link",
-            out_link
-                .as_os_str()
-                .to_str()
-                .wrap_err_with(|| format!("converting {out_link:?} to UTF-8"))?,
-        ];
-        if let Some(true) | None = conf.activators.nixos {
-            let mut v: Vec<&str> = nixos_config.iter().map(|s| s.as_str()).collect();
-            res.append(&mut v);
-        }
-        if conf.activators.home_manager {
-            res.push(&home_config);
-        }
-        res
-    };
-
     system
-        .spawn_command(Command::new("nom").args(nom_args))
-        .instrument(tracing::debug_span!("nom_build"))
+        .spawn_command(&mut build_command)
+        .instrument(tracing::debug_span!("build"))
         .await?;
 
     tracing::info!("Finished building");

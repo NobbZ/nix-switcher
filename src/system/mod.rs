@@ -98,6 +98,11 @@ impl System {
         self.which("nom").await
     }
 
+    /// Tries to find the `rom` executable
+    pub async fn find_rom(&self) -> Result<Option<String>, SystemError> {
+        self.which("rom").await
+    }
+
     /// Tries to find the `gh` executable
     pub async fn find_gh(&self) -> Result<Option<String>, SystemError> {
         self.which("gh").await
