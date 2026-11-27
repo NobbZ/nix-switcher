@@ -87,6 +87,8 @@ impl Default for ActivatorConfig {
 mod tests {
     use std::fs;
 
+    use microxdg::XdgApp;
+
     use super::*;
 
     type TempDir = tempfile::TempDir;
@@ -181,5 +183,30 @@ mod tests {
 
         assert_eq!("example", config.repo.owner);
         assert_eq!("dotfiles", config.repo.repo);
+    }
+
+    #[test]
+    fn figment_reads_config_from_xdg_folders() {
+        let _lock = crate::test_support::EnvLock::acquire();
+
+        let config_dir = tempdir_with_config(&[]);
+        let app_dir = config_dir.path().join("switcher");
+        fs::create_dir(&app_dir).expect("creating app config dir");
+        fs::write(app_dir.join("config.toml"), "repo.owner = \"xdg-owner\"\n")
+            .expect("writing config file");
+        let sys_config_dir = tempdir_with_config(&[]);
+
+        let _config_home = crate::test_support::EnvGuard::set("XDG_CONFIG_HOME", config_dir.path());
+        let _config_dirs =
+            crate::test_support::EnvGuard::set("XDG_CONFIG_DIRS", sys_config_dir.path());
+
+        let xdg = XdgApp::new("switcher").expect("creating xdg app");
+        let config: Config = Config::figment(&xdg)
+            .expect("building figment")
+            .extract()
+            .expect("extracting config");
+
+        assert_eq!("xdg-owner", config.repo.owner);
+        assert_eq!("nixos-config", config.repo.repo);
     }
 }

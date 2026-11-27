@@ -8,14 +8,15 @@ use tracing::instrument;
 use crate::provider::github::{
     latest_commit::latest_commit::{
         LatestCommitRepositoryRefTarget::Commit, LatestCommitRepositoryRefTargetOnCommit as TargetOnCommit
-    }, GitObjectID, ENDPOINT
+    }, GitObjectID
 };
 
 #[derive(GraphQLQuery)]
 #[graphql(
     query_path = "src/provider/github/get_commit_sha.graphql",
     schema_path = "src/provider/github/schema_gh.graphql",
-    response_derives = "Debug"
+    response_derives = "Debug",
+    fragments_other_variant = "true"
 )]
 pub(crate) struct LatestCommit;
 
@@ -24,6 +25,7 @@ type ResponseData = <LatestCommit as GraphQLQuery>::ResponseData;
 #[instrument(skip(client))]
 pub(super) async fn get_commit_sha<S1, S2, S3>(
     client: &Client,
+    endpoint: &str,
     repo: S1,
     owner: S2,
     branch: S3,
@@ -39,7 +41,7 @@ where
         branch: branch.as_ref().into(),
     };
 
-    let data = post_graphql::<LatestCommit, _>(client, ENDPOINT, variables)
+    let data = post_graphql::<LatestCommit, _>(client, endpoint, variables)
         .await?
         .data;
 
@@ -125,5 +127,23 @@ mod tests {
         let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
 
         assert!(err.to_string().contains("missing in response: target"));
+    }
+
+    #[test]
+    fn parse_errors_for_non_commit_targets() {
+        let data = serde_json::from_str(
+            r#"{
+                "repository": {
+                    "ref": {
+                        "id": "ref-1",
+                        "target": { "__typename": "Tag" }
+                    }
+                }
+            }"#,
+        )
+        .expect("deserializing response");
+        let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("Not a commit"));
     }
 }

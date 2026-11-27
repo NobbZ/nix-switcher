@@ -2,24 +2,33 @@ use eyre::Report;
 use mockall_double::double;
 use tracing::instrument;
 
-use crate::provider::github;
+use crate::provider::github::Github;
 #[double]
 use crate::system::System;
 
 pub mod config;
 pub mod interface;
 pub mod provider;
+pub mod run;
 pub mod runner;
 pub mod system;
+
+#[cfg(test)]
+mod test_support;
 
 /// Retrieves the SHA1 of the latest commit on the configured branch.
 ///
 /// # Errors
 ///
 /// Returns an `Err` if the latest commits SHA couldn't be retrieved.
-#[instrument]
-pub async fn retrieve_sha(owner: &str, repo: &str, branch: &str) -> Result<String, Report> {
-    github::get_latest_commit(owner, repo, Some(branch)).await
+#[instrument(skip(github))]
+pub async fn retrieve_sha(
+    github: &Github<'_>,
+    owner: &str,
+    repo: &str,
+    branch: &str,
+) -> Result<String, Report> {
+    github.latest_commit(owner, repo, Some(branch)).await
 }
 
 #[instrument(skip(system))]
@@ -44,6 +53,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{serve, system_with_token, COMMIT_RESPONSE};
 
     #[tokio::test]
     async fn regular_linux_doesnt_get_a_toplevel() {
@@ -71,5 +81,18 @@ mod tests {
             ),
             result
         );
+    }
+
+    #[tokio::test]
+    async fn retrieve_sha_uses_the_github_client() {
+        let endpoint = serve("200 OK", COMMIT_RESPONSE).await;
+        let system = system_with_token("token");
+        let github = Github::with_endpoint(&system, &endpoint);
+
+        let sha = retrieve_sha(&github, "example", "config", "main")
+            .await
+            .expect("retrieving sha1");
+
+        assert_eq!("0123456789abcdef", sha);
     }
 }

@@ -7,20 +7,26 @@ use reqwest::Client;
 use crate::provider::github::{
     latest_commit_default_branch::latest_commit_default_branch::{
         LatestCommitDefaultBranchRepositoryDefaultBranchRefTarget::Commit, LatestCommitDefaultBranchRepositoryDefaultBranchRefTargetOnCommit as TargetOnCommit
-    }, GitObjectID, ENDPOINT
+    }, GitObjectID
 };
 
 #[derive(GraphQLQuery)]
 #[graphql(
     query_path = "src/provider/github/get_commit_sha_default_branch.graphql",
     schema_path = "src/provider/github/schema_gh.graphql",
-    response_derives = "Debug"
+    response_derives = "Debug",
+    fragments_other_variant = "true"
 )]
 pub(crate) struct LatestCommitDefaultBranch;
 
 type ResponseData = <LatestCommitDefaultBranch as GraphQLQuery>::ResponseData;
 
-pub(super) async fn get_commit_sha<S1, S2>(client: &Client, repo: S1, owner: S2) -> Result<String>
+pub(super) async fn get_commit_sha<S1, S2>(
+    client: &Client,
+    endpoint: &str,
+    repo: S1,
+    owner: S2,
+) -> Result<String>
 where
     S1: AsRef<str> + Debug,
     S2: AsRef<str> + Debug,
@@ -30,7 +36,7 @@ where
         owner: owner.as_ref().into(),
     };
 
-    let data = post_graphql::<LatestCommitDefaultBranch, _>(client, ENDPOINT, variables)
+    let data = post_graphql::<LatestCommitDefaultBranch, _>(client, endpoint, variables)
         .await?
         .data;
 
@@ -109,5 +115,35 @@ mod tests {
         let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
 
         assert!(err.to_string().contains("missing in response: ref"));
+    }
+
+    #[test]
+    fn parse_errors_without_target() {
+        let data: ResponseData = serde_json::from_str(
+            r#"{"repository": {"defaultBranchRef": {"id": "ref-1", "name": "main", "target": null}}}"#,
+        )
+        .expect("deserializing response");
+        let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("missing in response: target"));
+    }
+
+    #[test]
+    fn parse_errors_for_non_commit_targets() {
+        let data: ResponseData = serde_json::from_str(
+            r#"{
+                "repository": {
+                    "defaultBranchRef": {
+                        "id": "ref-1",
+                        "name": "main",
+                        "target": { "__typename": "Tag" }
+                    }
+                }
+            }"#,
+        )
+        .expect("deserializing response");
+        let err = parse_commit_sha(Some(data)).expect_err("parsing should fail");
+
+        assert!(err.to_string().contains("Not a commit"));
     }
 }

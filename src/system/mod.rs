@@ -32,7 +32,7 @@ impl System {
     /// retrieved.
     #[instrument(skip(self))]
     pub async fn get_hostname(&self) -> Result<String, SystemError> {
-        self.get_command_out(&mut Command::new("hostname").arg("-s"))
+        self.get_command_out(Command::new("hostname").arg("-s"))
             .await
             .map_err(|err| SystemError::HostnameError(Box::new(err)))
     }
@@ -106,6 +106,19 @@ impl System {
     /// Tries to find the `gh` executable
     pub async fn find_gh(&self) -> Result<Option<String>, SystemError> {
         self.which("gh").await
+    }
+
+    /// Retrieves the token of the `gh` CLI.
+    ///
+    /// # Errors
+    ///
+    /// Returns a `SystemError::CommandError` if the `gh` CLI could not be run
+    /// and a `SystemError::StringConversionError` if its output is not valid
+    /// UTF-8.
+    #[instrument(skip(self))]
+    pub async fn get_gh_token(&self) -> Result<String, SystemError> {
+        self.get_command_out(Command::new("gh").args(["auth", "token"]))
+            .await
     }
 
     #[instrument(skip(self))]
@@ -207,5 +220,88 @@ mod real_system {
             .expect("running which");
 
         assert!(out.is_none());
+    }
+
+    #[tokio::test]
+    async fn get_hostname_returns_the_hostname() {
+        let system = System::default();
+
+        let out = system.get_hostname().await.expect("getting hostname");
+
+        assert!(!out.is_empty(), "hostname must not be empty");
+    }
+
+    #[tokio::test]
+    async fn get_username_returns_the_username() {
+        let system = System::default();
+
+        let out = system.get_username().await.expect("getting username");
+
+        assert!(!out.is_empty(), "username must not be empty");
+    }
+
+    #[tokio::test]
+    async fn get_tempfldr_creates_a_directory() {
+        let system = System::default();
+
+        let out = system.get_tempfldr().await.expect("creating temp folder");
+
+        let path = Path::new(&out);
+        assert!(path.is_dir(), "{path:?} should be a directory");
+
+        std::fs::remove_dir_all(path).expect("cleaning up temp folder");
+    }
+
+    #[tokio::test]
+    async fn find_nom_and_gh_return_a_result() {
+        let system = System::default();
+
+        system.find_nom().await.expect("looking for nom");
+        system.find_gh().await.expect("looking for gh");
+    }
+
+    #[tokio::test]
+    async fn get_gh_token_uses_the_gh_cli() {
+        let system = System::default();
+
+        let has_gh = system.which("gh").await.expect("looking for gh").is_some();
+        let token = system.get_gh_token().await;
+
+        // Without an authenticated `gh` the token is empty, but retrieving it
+        // must not fail.
+        if has_gh {
+            assert!(token.is_ok(), "{token:?}");
+        } else {
+            assert!(matches!(token, Err(SystemError::CommandError(..))));
+        }
+    }
+
+    #[tokio::test]
+    async fn is_nixos_matches_the_marker_file() {
+        let system = System::default();
+
+        let result = system.is_nixos().await;
+
+        assert_eq!(Path::new("/etc/NIXOS").exists(), result);
+    }
+
+    #[tokio::test]
+    async fn spawn_command_runs_and_waits() {
+        let system = System::default();
+        let mut cmd = Command::new("true");
+
+        let status = system.spawn_command(&mut cmd).await.expect("spawning");
+
+        assert!(status.success());
+    }
+
+    #[tokio::test]
+    async fn spawn_command_reports_missing_commands() {
+        let system = System::default();
+        let mut cmd = Command::new("definitely-no-such-command");
+
+        let out = system.spawn_command(&mut cmd).await;
+
+        assert!(matches!(out, Err(SystemError::CommandError(..))));
     }
 }
