@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2788d572_d38f5e41",
+        "filename": "src/config/mod.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-27T17:09:00Z",
+      "side": 1,
+      "message": "As we derive `Default` here, we do not need the `Option\u003c…\u003e` above.",
+      "revId": "df190d9bcc609bed9d1e21be5707ec06ebc5440b",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f388fbd6_b747339b",
+        "filename": "src/config/mod.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 161,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-27T17:09:00Z",
+      "side": 1,
+      "message": "The runner names should be lowercase.\n\n```suggestion\n        let dir \u003d tempdir_with_config(\u0026[(\"config.toml\", \"runner \u003d \\\"rom\\\"\\n\")]);\n```",
+      "revId": "df190d9bcc609bed9d1e21be5707ec06ebc5440b",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    }
+  ]
+}
