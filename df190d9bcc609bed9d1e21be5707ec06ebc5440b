@@ -18,6 +18,24 @@
       "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4ee72408_0fb4a9af",
+        "filename": "src/config/mod.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-27T22:37:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2788d572_d38f5e41",
+      "revId": "df190d9bcc609bed9d1e21be5707ec06ebc5440b",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "f388fbd6_b747339b",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-27T17:09:00Z",
       "side": 1,
       "message": "The runner names should be lowercase.\n\n```suggestion\n        let dir \u003d tempdir_with_config(\u0026[(\"config.toml\", \"runner \u003d \\\"rom\\\"\\n\")]);\n```",
+      "revId": "df190d9bcc609bed9d1e21be5707ec06ebc5440b",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6eb1b8fe_6a2636bc",
+        "filename": "src/config/mod.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 161,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-27T22:37:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "f388fbd6_b747339b",
       "revId": "df190d9bcc609bed9d1e21be5707ec06ebc5440b",
       "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
     }
