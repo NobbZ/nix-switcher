@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8adc5ae4_4c79cb46",
+        "filename": "nix/packages/switcher.nix",
+        "patchSetId": 2
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-28T17:04:52Z",
+      "side": 1,
+      "message": "Follow `finalAttrs` pattern please",
+      "revId": "ade131465ee3f41b839db264ee12bd5bd2265238",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    }
+  ]
+}
