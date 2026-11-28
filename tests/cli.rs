@@ -35,6 +35,18 @@ fn completions_to_a_file_are_rejected() {
 }
 
 #[test]
+fn version_is_reported() {
+    let out = switcher()
+        .arg("--version")
+        .output()
+        .expect("running switcher");
+
+    assert!(out.status.success(), "{out:?}");
+    let stdout = String::from_utf8(out.stdout).expect("stdout is UTF-8");
+    assert_eq!(format!("switcher {}\n", env!("SWITCHER_VERSION")), stdout);
+}
+
+#[test]
 fn help_is_available() {
     let out = switcher().arg("--help").output().expect("running switcher");
 

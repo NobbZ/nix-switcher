@@ -8,7 +8,7 @@ use microxdg::XdgApp;
 use crate::{config::Config, provider::github::Github, run::run};
 
 #[derive(Debug, Parser)]
-#[command(version, author = crate_authors!())]
+#[command(version = crate::VERSION, author = crate_authors!())]
 pub struct SwParser {
     #[command(subcommand)]
     pub command: Option<SubCommand>,

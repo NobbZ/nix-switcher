@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   configuration; `nom` remains the default.
 - `completions` subcommand for generating shell completions (stdout only).
 - Support for `aarch64-darwin`.
+- `switcher --version` now reports the short VCS revision for development
+  builds, or `-unknown` when no revision can be determined.
 - Unit and end-to-end tests covering configuration, GitHub lookups, command
   execution and the switching flow.
 

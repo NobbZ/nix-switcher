@@ -6,6 +6,9 @@ use crate::provider::github::Github;
 #[double]
 use crate::system::System;
 
+/// The version reported by the application.
+pub const VERSION: &str = env!("SWITCHER_VERSION");
+
 pub mod config;
 pub mod interface;
 pub mod provider;
