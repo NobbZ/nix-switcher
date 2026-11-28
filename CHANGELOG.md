@@ -1,6 +1,52 @@
 CHANGELOG
 =========
 
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+[Unreleased]
+------------
+
+### Added
+
+- Repository owner, name and optional branch can be configured through XDG
+  configuration files (TOML, YAML or JSON) and `SWITCHER_*` environment
+  variables.
+- NixOS and Home Manager activation can be configured separately through
+  `activators.nixos` and `activators.home_manager`.
+- Selectable build runner (`nix`, `nom` or `rom`) through the `runner`
+  configuration; `nom` remains the default.
+- `completions` subcommand for generating shell completions (stdout only).
+- Support for `aarch64-darwin`.
+- Unit and end-to-end tests covering configuration, GitHub lookups, command
+  execution and the switching flow.
+
+### Changed
+
+- Repository can now be configured.
+- Only enabled configurations are built and activated. NixOS activation is
+  skipped automatically on hosts without `/etc/NIXOS`.
+- NixOS rebuilds use `--elevate=sudo` instead of `--use-remote-sudo`.
+- Error handling has moved from `anyhow` to `eyre` and `color-eyre`.
+- The Nix package is now built with `rustPlatform.buildRustPackage` and lives
+  in `nix/packages/switcher.nix`; the `dream2nix`/`cargo2nix` setup has been
+  removed.
+- The Rust toolchain has been updated to 1.88.0, with Rust 1.83 as the minimum
+  supported version.
+- Dependency updates.
+
+### Fixed
+
+- GitHub token retrieval now uses `gh auth token` instead of parsing
+  `~/.config/gh/hosts.yml`.
+- Missing required executables (`gh`, plus `nom` or `rom` for the selected
+  runner) are reported as errors instead of panicking.
+- Command output is now trimmed correctly.
+- Hostname retrieval works on macOS.
+- Home Manager configuration attribute names are quoted correctly.
+
 0.2.7 (2023-06-26)
 ------------------
 
