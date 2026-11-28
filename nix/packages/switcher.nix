@@ -4,6 +4,8 @@
   lib,
   pkg-config,
   openssl,
+  hostname,
+  which,
 }: let
   fs = lib.fileset;
   version = "0.2.7-unstable-${inputs.self.rev or inputs.self.dirtyRev}";
@@ -21,5 +23,6 @@ in
     cargoLock.lockFile = ./../../Cargo.lock;
 
     nativeBuildInputs = [pkg-config];
+    nativeCheckInputs = [hostname which];
     buildInputs = [openssl];
   }
