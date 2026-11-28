@@ -1,0 +1,50 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "64b9f80f_9cd5e349",
+        "filename": "CHANGELOG.md",
+        "patchSetId": 2
+      },
+      "lineNbr": 29,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-28T10:46:57Z",
+      "side": 1,
+      "message": "```suggestion\n- Repository can now be configured\n```",
+      "range": {
+        "startLine": 28,
+        "startChar": 0,
+        "endLine": 29,
+        "endChar": 34
+      },
+      "revId": "5ef0443a37ba4edd5eafca5af7aa810ba7b9eaa8",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a441dc89_6834dcfb",
+        "filename": "CHANGELOG.md",
+        "patchSetId": 2
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 1039042
+      },
+      "writtenOn": "2026-11-28T10:46:57Z",
+      "side": 1,
+      "message": "```suggestion\n- Dependency updates\n```",
+      "range": {
+        "startLine": 37,
+        "startChar": 0,
+        "endLine": 40,
+        "endChar": 46
+      },
+      "revId": "5ef0443a37ba4edd5eafca5af7aa810ba7b9eaa8",
+      "serverId": "d5d70762-12d0-45a1-890d-524b12d3f735"
+    }
+  ]
+}
