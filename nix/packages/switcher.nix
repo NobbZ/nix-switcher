@@ -6,10 +6,12 @@
   openssl,
 }: let
   fs = lib.fileset;
+  version = "0.2.7-unstable-${inputs.self.rev or inputs.self.dirtyRev}";
 in
   rustPlatform.buildRustPackage {
     name = "switcher";
-    version = "0.2.7-unstable-${inputs.self.rev or inputs.self.dirtyRev}";
+    inherit version;
+    SWITCHER_VERSION = version;
 
     src = fs.toSource {
       root = ../..;
